@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#243b53">
+  <meta name="description" content="La tua scrivania universitaria per organizzare materie, appunti e studio.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>La mia Università – UniMC</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#172b3a;background:#f3f6f8}
+    *{box-sizing:border-box}body{margin:0}header{background:#243b53;color:white;padding:24px max(20px,calc((100% - 900px)/2))}
+    header h1{margin:0;font-size:1.55rem}header p{margin:6px 0 0;color:#d9e5ef}
+    main{max-width:900px;margin:24px auto;padding:0 16px 48px}
+    .intro,.drawer,.detail{background:white;border:1px solid #dce4ea;border-radius:16px}
+    .intro{padding:18px;margin-bottom:18px}.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+    .stat{background:#edf3f7;border-radius:12px;padding:10px 14px;font-size:.9rem}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+    button{font:inherit;cursor:pointer}.drawer{padding:0;text-align:left;width:100%;color:inherit}
+    .drawer button{border:0;background:transparent;width:100%;padding:16px;text-align:left;border-radius:16px}
+    .drawer button:hover{background:#f7fafc}.folder{font-size:1.35rem;margin-right:10px}
+    .drawer small{display:block;color:#647887;margin:5px 0 0 35px}
+    .detail{margin-top:18px;padding:18px;display:none}.detail.open{display:block}
+    .detail h2{margin:0 0 6px}.muted{color:#647887}
+    textarea{width:100%;min-height:150px;padding:12px;border:1px solid #cbd6de;border-radius:10px;font:inherit}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .primary,.secondary{border:0;border-radius:10px;padding:10px 14px}
+    .primary{background:#243b53;color:white}.secondary{background:#e8eef2;color:#243b53}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+    footer{text-align:center;color:#71818c;font-size:.85rem;margin-top:28px}
+    @media(max-width:480px){header{padding:20px}main{margin-top:16px}.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<header>
+  <h1>🎓 La mia Università</h1>
+  <p>Economia e Commercio Internazionale · UniMC</p>
+</header>
+<main>
+  <section class="intro">
+    <strong>La tua scrivania universitaria</strong>
+    <p class="muted">I 13 cassetti sono pronti. Apri una materia per aggiungere appunti in futuro.</p>
+    <div class="stats">
+      <div class="stat"><strong>13</strong> cassetti predisposti</div>
+      <div class="stat"><strong>Vuoti</strong> in attesa dei tuoi materiali</div>
+    </div>
+  </section>
+  <div class="toolbar">
+    <button class="secondary" id="export">Esporta backup appunti</button>
+    <button class="secondary" id="importBtn">Importa backup</button>
+    <input id="importFile" type="file" accept="application/json" hidden>
+  </div>
+  <section class="grid" id="subjects"></section>
+  <section class="detail" id="detail">
+    <h2 id="subjectTitle"></h2>
+    <p class="muted">Spazio appunti della materia. Puoi lasciarlo vuoto e compilarlo quando avrai il materiale.</p>
+    <textarea id="notes" placeholder="I tuoi appunti saranno inseriti qui..."></textarea>
+    <div class="actions">
+      <button class="primary" id="save">Salva appunti</button>
+      <button class="secondary" id="close">Chiudi cassetto</button>
+      <span id="saveStatus" class="muted" aria-live="polite"></span>
+    </div>
+  </section>
+  <footer>Versione iniziale · Calendario, orari e appelli saranno aggiunti in seguito.</footer>
+</main>
+<script>
+const subjects = [
+"Lingua inglese",
+"Economia e strumenti degli intermediari finanziari",
+"Ragioneria",
+"Statistica",
+"Diritto commerciale",
+"Economia e tecnica degli scambi internazionali",
+"Economia internazionale",
+"Fiscalità d'impresa",
+"Fondamenti di marketing internazionale",
+"Fondamenti di politica economica",
+"Statistica economica e analisi dei big data",
+"Storia economica",
+"Strumenti di analisi e controllo aziendale"
+];
+const key = "uniMC-notes-v1";
+let notes = JSON.parse(localStorage.getItem(key) || "{}");
+let selected = null;
+const grid = document.getElementById("subjects");
+const detail = document.getElementById("detail");
+const textarea = document.getElementById("notes");
+subjects.forEach((name,i)=>{
+  const card=document.createElement("div"); card.className="drawer";
+  const btn=document.createElement("button");
+  btn.innerHTML=`<span class="folder">📁</span><strong>${String(i+1).padStart(2,"0")} · ${name}</strong><small>Apri il cassetto</small>`;
+  btn.addEventListener("click",()=>openDrawer(name));
+  card.appendChild(btn); grid.appendChild(card);
+});
+function openDrawer(name){
+  selected=name; document.getElementById("subjectTitle").textContent=name;
+  textarea.value=notes[name]||""; document.getElementById("saveStatus").textContent="";
+  detail.classList.add("open"); detail.scrollIntoView({behavior:"smooth",block:"start"});
+}
+document.getElementById("save").addEventListener("click",()=>{
+  if(!selected)return; notes[selected]=textarea.value;
+  localStorage.setItem(key,JSON.stringify(notes));
+  document.getElementById("saveStatus").textContent="Salvato su questo dispositivo.";
+});
+document.getElementById("close").addEventListener("click",()=>detail.classList.remove("open"));
+document.getElementById("export").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify(notes,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="backup-la-mia-universita.json"; a.click(); URL.revokeObjectURL(a.href);
+});
+document.getElementById("importBtn").addEventListener("click",()=>document.getElementById("importFile").click());
+document.getElementById("importFile").addEventListener("change",async e=>{
+  const file=e.target.files[0]; if(!file)return;
+  try{const data=JSON.parse(await file.text()); notes=data; localStorage.setItem(key,JSON.stringify(notes)); alert("Backup importato.");}
+  catch{alert("File di backup non valido.");}
+});
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js"));}
+</script>
+</body>
+</html>
